@@ -122,7 +122,7 @@ const JournalForm = ({ postId }: Props) => {
         return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src https: data: blob:; style-src 'unsafe-inline' https:; font-src https:;">
-<link rel="stylesheet" href="${SITE_URL}/assets/css/journal.css?v=3">
+<link rel="stylesheet" href="${SITE_URL}/assets/css/journal.css?v=4">
 <style>html,body{margin:0;background:#fff}body{min-height:100vh}.af-journal{box-sizing:border-box;width:100%;max-width:1240px}.af-journal *{box-sizing:border-box}.af-article-header{padding-top:4px}.af-article-content p:first-child{margin-top:0}</style>
 </head><body><main class="af-journal af-journal-article">
 <nav class="af-journal-breadcrumb"><a href="#">Journal</a><span>/</span><span>${title}</span></nav>

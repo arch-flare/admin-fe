@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { get, remove } from "@/utils/api";
-import { ArrowLeft, ArrowRight, ExternalLink, FileText, Pencil, Plus, Search, Trash2 } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, ExternalLink, FileText, Pencil, Plus, Search, Share2, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 
 interface Post {
@@ -38,6 +38,24 @@ const formatDate = (value: string | null) => value
     ? new Intl.DateTimeFormat(undefined, { day: "numeric", month: "short", year: "numeric" }).format(new Date(value))
     : "Not scheduled";
 
+const copyText = async (value: string) => {
+    if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(value);
+        return;
+    }
+
+    const field = document.createElement("textarea");
+    field.value = value;
+    field.setAttribute("readonly", "");
+    field.style.position = "fixed";
+    field.style.opacity = "0";
+    document.body.appendChild(field);
+    field.select();
+    const copied = document.execCommand("copy");
+    field.remove();
+    if (!copied) throw new Error("Clipboard unavailable");
+};
+
 const JournalTable = () => {
     const router = useRouter();
     const [posts, setPosts] = useState<Post[]>([]);
@@ -48,8 +66,15 @@ const JournalTable = () => {
     const [pagination, setPagination] = useState<Pagination>({ current_page: 1, last_page: 1, per_page: 20, total: 0 });
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
+    const [shareFeedback, setShareFeedback] = useState<string | null>(null);
     const [deletingId, setDeletingId] = useState<number | null>(null);
+    const [copiedPostId, setCopiedPostId] = useState<number | null>(null);
     const [reload, setReload] = useState(0);
+    const copiedTimer = useRef<number | null>(null);
+
+    useEffect(() => () => {
+        if (copiedTimer.current !== null) window.clearTimeout(copiedTimer.current);
+    }, []);
 
     useEffect(() => {
         const timeout = window.setTimeout(() => {
@@ -101,6 +126,18 @@ const JournalTable = () => {
         }
     };
 
+    const handleCopyLink = async (post: Post) => {
+        try {
+            await copyText(`${SITE_URL}/journal/${post.slug}`);
+            setShareFeedback(null);
+            setCopiedPostId(post.id);
+            if (copiedTimer.current !== null) window.clearTimeout(copiedTimer.current);
+            copiedTimer.current = window.setTimeout(() => setCopiedPostId(null), 2000);
+        } catch {
+            setShareFeedback("Could not copy the public link. Please try again.");
+        }
+    };
+
     const hasFilters = search.length > 0 || status !== "all";
     const firstItem = pagination.total === 0 ? 0 : (pagination.current_page - 1) * pagination.per_page + 1;
     const lastItem = Math.min(pagination.current_page * pagination.per_page, pagination.total);
@@ -117,6 +154,8 @@ const JournalTable = () => {
                     <Plus size={16} /> New post
                 </button>
             </header>
+
+            {shareFeedback && <p role="status" className="px-5 pt-3 text-sm text-danger sm:px-7">{shareFeedback}</p>}
 
             <div className="flex flex-col gap-3 border-b border-stroke px-5 py-4 dark:border-strokedark sm:flex-row sm:items-center sm:px-7">
                 <label className="relative block min-w-0 flex-1">
@@ -196,11 +235,19 @@ const JournalTable = () => {
                                     <td className="border-b border-[#eee] px-5 py-4 dark:border-strokedark sm:px-7">
                                         <div className="flex items-center justify-end gap-1.5">
                                             {postStatus.label === "Published" && (
-                                                <a href={`${SITE_URL}/journal/${post.slug}`} target="_blank" rel="noreferrer"
-                                                    className="rounded p-2 text-body transition hover:bg-gray-2 hover:text-primary focus:outline-none focus:ring-2 focus:ring-primary dark:hover:bg-meta-4"
-                                                    title="View published post" aria-label={`View ${post.title} on the public site`}>
-                                                    <ExternalLink className="h-4 w-4" />
-                                                </a>
+                                                <>
+                                                    <a href={`${SITE_URL}/journal/${post.slug}`} target="_blank" rel="noreferrer"
+                                                        className="rounded p-2 text-body transition hover:bg-gray-2 hover:text-primary focus:outline-none focus:ring-2 focus:ring-primary dark:hover:bg-meta-4"
+                                                        title="View published post" aria-label={`View ${post.title} on the public site`}>
+                                                        <ExternalLink className="h-4 w-4" />
+                                                    </a>
+                                                    <button type="button" onClick={() => handleCopyLink(post)}
+                                                        className="rounded p-2 text-body transition hover:bg-gray-2 hover:text-primary focus:outline-none focus:ring-2 focus:ring-primary dark:hover:bg-meta-4"
+                                                        title={copiedPostId === post.id ? "Link copied" : "Copy public link"}
+                                                        aria-label={copiedPostId === post.id ? `Link to ${post.title} copied` : `Copy public link for ${post.title}`}>
+                                                        {copiedPostId === post.id ? <Check className="h-4 w-4 text-emerald-600" /> : <Share2 className="h-4 w-4" />}
+                                                    </button>
+                                                </>
                                             )}
                                             <button type="button" className="rounded p-2 text-body transition hover:bg-gray-2 hover:text-primary focus:outline-none focus:ring-2 focus:ring-primary dark:hover:bg-meta-4"
                                                 title="Edit post" aria-label={`Edit ${post.title}`} onClick={() => router.push(`/journal/${post.id}/edit`)}>
