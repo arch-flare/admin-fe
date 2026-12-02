@@ -41,6 +41,11 @@ const menuGroups = [
         route: "/",
       },
       {
+        icon: <Activity size={18} />,
+        label: "Analytics",
+        route: "/analytics",
+      },
+      {
         icon: <CalendarClock size={18} />,
         label: "Consultations",
         route: "/consultations",
