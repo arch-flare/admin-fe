@@ -1,9 +1,11 @@
 "use client";
 
-import React, { useEffect, useState } from 'react';
-import { get } from "@/utils/api";
+import React, { useEffect, useRef, useState } from 'react';
+import api, { get } from "@/utils/api";
+import { isAxiosError } from "axios";
 import { Eye, Pencil, Trash2, Plus, Search } from "lucide-react";
 import { useRouter } from "next/navigation";
+import { toast, ToastContainer } from "react-toastify";
 
 interface Product {
     id: number;
@@ -23,6 +25,7 @@ interface Product {
 }
 
 type ProductStatusFilter = "all" | "active" | "inactive";
+type DeleteResponse = { status: boolean; message?: string };
 
 const ProductsTable = () => {
     const router = useRouter();
@@ -35,6 +38,11 @@ const ProductsTable = () => {
     const [searchInput, setSearchInput] = useState("");
     const [search, setSearch] = useState("");
     const [status, setStatus] = useState<ProductStatusFilter>("all");
+    const [reload, setReload] = useState(0);
+    const [productToDelete, setProductToDelete] = useState<Product | null>(null);
+    const [deleting, setDeleting] = useState(false);
+    const [deleteError, setDeleteError] = useState<string | null>(null);
+    const deleteDialog = useRef<HTMLDialogElement>(null);
 
     useEffect(() => {
         const timeout = window.setTimeout(() => {
@@ -56,6 +64,9 @@ const ProductsTable = () => {
                 if (cancelled) return;
 
                 if (response.status) {
+                    if (page > response.products.last_page) {
+                        setPage(response.products.last_page);
+                    }
                     setProducts(response.products.data);
                     setLastPage(response.products.last_page);
                     setTotal(response.products.total);
@@ -72,19 +83,44 @@ const ProductsTable = () => {
         return () => {
             cancelled = true;
         };
-    }, [page, search, status]);
+    }, [page, search, status, reload]);
 
-    const handleDelete = async (id: number) => {
-        if (window.confirm('Are you sure you want to delete this product?')) {
-            try {
-                const response = await get(`/products/${id}`);
-                if (response.status) {
-                    setProducts(products.filter(product => product.id !== id));
-                }
-            } catch (err) {
-                console.error('Error deleting product:', err);
-                alert('Failed to delete product');
+    useEffect(() => {
+        if (productToDelete) deleteDialog.current?.showModal();
+    }, [productToDelete]);
+
+    const openDeleteDialog = (product: Product) => {
+        setProductToDelete(product);
+        setDeleteError(null);
+    };
+
+    const handleDelete = async () => {
+        if (!productToDelete || deleting) return;
+
+        const fallback = "Could not delete this product. Please try again.";
+        setDeleting(true);
+        setDeleteError(null);
+        try {
+            const response = await api.delete<DeleteResponse, DeleteResponse>(`/products/${productToDelete.id}`);
+            if (!response.status) {
+                setDeleteError(response.message || fallback);
+                return;
             }
+
+            deleteDialog.current?.close();
+            toast.success(`“${productToDelete.name}” was deleted.`);
+            setReload((current) => current + 1);
+        } catch (err) {
+            const response = isAxiosError<DeleteResponse>(err) ? err.response : undefined;
+            if (response?.status === 404) {
+                setDeleteError("This product no longer exists.");
+                setReload((current) => current + 1);
+            } else {
+                const message = response?.data?.message;
+                setDeleteError(typeof message === "string" && message.trim() ? message : fallback);
+            }
+        } finally {
+            setDeleting(false);
         }
     };
 
@@ -239,8 +275,10 @@ const ProductsTable = () => {
                                         </button>
                                         <button
                                             className="hover:text-danger"
-                                            onClick={() => handleDelete(product.id)}
+                                            onClick={() => openDeleteDialog(product)}
                                             title="Delete Product"
+                                            aria-label={`Delete ${product.name}`}
+                                            aria-haspopup="dialog"
                                         >
                                             <Trash2 className="h-5 w-5" />
                                         </button>
@@ -273,6 +311,46 @@ const ProductsTable = () => {
                     </button>
                 </div>
             </div>
+
+            <dialog
+                ref={deleteDialog}
+                role="alertdialog"
+                aria-labelledby="delete-product-title"
+                aria-describedby="delete-product-description"
+                onCancel={(event) => { if (deleting) event.preventDefault(); }}
+                onClose={() => setProductToDelete(null)}
+                className="m-auto w-[calc(100%-2rem)] max-w-md rounded-lg border border-stroke bg-white p-6 text-black shadow-default backdrop:bg-black/50 dark:border-strokedark dark:bg-boxdark dark:text-white"
+            >
+                <h2 id="delete-product-title" className="text-lg font-semibold">Delete product?</h2>
+                <p id="delete-product-description" className="mt-2 text-sm text-body dark:text-bodydark">
+                    <strong className="break-words text-black dark:text-white">{productToDelete?.name}</strong>
+                    {productToDelete?.sku && ` (${productToDelete.sku})`} will be permanently removed from the shop.
+                </p>
+                {deleteError && (
+                    <p role="alert" className="mt-4 rounded border border-danger/30 bg-danger/10 px-3 py-2 text-sm">
+                        {deleteError}
+                    </p>
+                )}
+                <div className="mt-6 flex justify-end gap-3">
+                    <button
+                        type="button"
+                        onClick={() => deleteDialog.current?.close()}
+                        disabled={deleting}
+                        className="rounded-md border border-stroke px-4 py-2 text-sm font-medium disabled:opacity-50 dark:border-strokedark"
+                    >
+                        Cancel
+                    </button>
+                    <button
+                        type="button"
+                        onClick={handleDelete}
+                        disabled={deleting}
+                        className="rounded-md bg-danger px-4 py-2 text-sm font-medium text-white hover:bg-opacity-90 disabled:opacity-50"
+                    >
+                        {deleting ? "Deleting…" : "Delete product"}
+                    </button>
+                </div>
+            </dialog>
+            <ToastContainer />
         </div>
     );
 };
