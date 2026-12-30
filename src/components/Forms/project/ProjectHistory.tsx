@@ -8,7 +8,13 @@ interface Row {
   id: number;
   action: string;
   actor: string | null;
-  details: { name?: string; from?: string; to?: string; fields?: string[] } | null;
+  details: {
+    name?: string;
+    from?: string;
+    to?: string;
+    fields?: string[];
+    self_service?: boolean;
+  } | null;
   created_at: string;
 }
 
@@ -23,6 +29,9 @@ const labels: Record<string, string> = {
   "project.deleted": "Project deleted",
   "project.restored": "Project restored",
   "access.refused": "Access refused",
+  "invitation.sent": "Invitation sent",
+  "invitation.accepted": "Invitation accepted",
+  "client.notified": "Client notified",
 };
 
 const describe = ({ action, details }: Row) => {
@@ -34,7 +43,12 @@ const describe = ({ action, details }: Row) => {
     details?.fields?.join(", "),
   ].filter(Boolean);
 
-  return `${labels[action] ?? action}${parts.length ? `: ${parts.join(", ")}` : ""}`;
+  const label =
+    action === "invitation.sent" && details?.self_service
+      ? "Client asked for a new invitation"
+      : labels[action] ?? action;
+
+  return `${label}${parts.length ? `: ${parts.join(", ")}` : ""}`;
 };
 
 const ProjectHistory = ({ projectId }: { projectId: number }) => {

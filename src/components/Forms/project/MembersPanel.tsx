@@ -25,11 +25,30 @@ interface Member {
   ended_at: string | null;
   ended_by: string | null;
   disabled_at: string | null;
+  account_status: "not_invited" | "invited" | "expired" | "active";
+  invited_at: string | null;
+  invite_expires_at: string | null;
+  last_sign_in_at: string | null;
 }
 
 const date = (value: string) => new Date(value).toLocaleDateString();
 
-const emptyForm = { name: "", email: "", kind: "primary" as Kind };
+const accountLabel = (member: Member) => {
+  switch (member.account_status) {
+    case "active":
+      return member.last_sign_in_at
+        ? `Active, last signed in ${new Date(member.last_sign_in_at).toLocaleString()}`
+        : "Active";
+    case "invited":
+      return `Invited ${date(member.invited_at as string)}`;
+    case "expired":
+      return `Invitation expired ${date(member.invite_expires_at as string)}`;
+    default:
+      return "Not invited";
+  }
+};
+
+const emptyForm ={ name: "", email: "", kind: "primary" as Kind };
 
 const MembersPanel = ({
   projectId,
@@ -43,6 +62,7 @@ const MembersPanel = ({
   const [form, setForm] = useState(emptyForm);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
+  const [sendingId, setSendingId] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
@@ -112,6 +132,16 @@ const MembersPanel = ({
     run(() => post(`/clients/${member.user_id}/${action}`));
   };
 
+  // Sends an invitation, or a notice once the client is active.
+  const send = async (member: Member) => {
+    setSendingId(member.id);
+    await run(
+      () => post(`/projects/${projectId}/members/${member.id}/invite`),
+      (response) => setNotice(response.message),
+    );
+    setSendingId(null);
+  };
+
   const active = members.filter((member) => !member.ended_at);
   const ended = members.filter((member) => member.ended_at);
 
@@ -124,7 +154,7 @@ const MembersPanel = ({
             {error}
           </div>
         )}
-        {notice && <div className={noticeBox}>{notice}</div>}
+        {notice && <div className={noticeBox} role="status">{notice}</div>}
 
         {loading ? (
           <p>Loading clients...</p>
@@ -161,8 +191,23 @@ const MembersPanel = ({
                       {member.email} · added {date(member.added_at)}
                       {member.added_by && ` by ${member.added_by}`}
                     </p>
+                    <p className="text-sm">{accountLabel(member)}</p>
                   </div>
                   <div className="flex gap-4">
+                    {!member.disabled_at && (
+                      <button
+                        type="button"
+                        className={linkButton}
+                        disabled={busy}
+                        onClick={() => send(member)}
+                      >
+                        {sendingId === member.id
+                          ? "Sending..."
+                          : member.account_status === "active"
+                            ? "Notify"
+                            : "Send invitation"}
+                      </button>
+                    )}
                     <button
                       type="button"
                       className={linkButton}
