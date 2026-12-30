@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Breadcrumb from "@/components/Breadcrumbs/Breadcrumb";
 import DefaultLayout from "@/components/Layouts/DefaultLayout";
-import { get, put } from "@/utils/api";
+import { get, getErrorMessage, put } from "@/utils/api";
 import { toast, ToastContainer } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 import { Loader2, User as UserIcon, KeyRound } from "lucide-react";
@@ -20,6 +20,8 @@ const Profile = () => {
 
   const [profile, setProfile] = useState({ name: "", email: "" });
   const [savingProfile, setSavingProfile] = useState(false);
+  // Only asked for, and only sent, when the email changes.
+  const [emailPassword, setEmailPassword] = useState("");
 
   const [passwords, setPasswords] = useState({
     current_password: "",
@@ -46,15 +48,22 @@ const Profile = () => {
     fetchProfile();
   }, []);
 
+  const emailChanged =
+    !!user && profile.email.trim().toLowerCase() !== user.email;
+
   const handleProfileSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setSavingProfile(true);
     try {
-      const response: any = await put("/auth/profile", profile);
+      const response: any = await put(
+        "/auth/profile",
+        emailChanged ? { ...profile, current_password: emailPassword } : profile,
+      );
+      setEmailPassword("");
       toast.success(response.message || "Profile updated successfully");
       if (response.user) setUser(response.user);
     } catch (err: any) {
-      toast.error(err.response?.data?.message || "Failed to update profile");
+      toast.error(getErrorMessage(err, "Failed to update profile"));
     } finally {
       setSavingProfile(false);
     }
@@ -161,6 +170,22 @@ const Profile = () => {
                     required
                   />
                 </div>
+                {emailChanged && (
+                  <div className="mb-5.5">
+                    <label className={labelClass} htmlFor="email_password">
+                      Current Password, to change your email
+                    </label>
+                    <input
+                      id="email_password"
+                      type="password"
+                      autoComplete="current-password"
+                      className={inputClass}
+                      value={emailPassword}
+                      onChange={(e) => setEmailPassword(e.target.value)}
+                      required
+                    />
+                  </div>
+                )}
                 <div className="flex justify-end">
                   <button
                     type="submit"

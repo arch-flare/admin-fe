@@ -36,7 +36,15 @@ const SignInForm: React.FC = () => {
         try {
             const response:any = await post<LoginResponse>('/auth/login', { email, password });
 
-            if (response.status) {
+            if (response.status && response.user?.role !== 'admin') {
+                // Clients and shop customers have no business here: drop the token.
+                setError('This account does not have access to the admin app.');
+                // End it on the server too. An older cookie would replace the header.
+                Cookies.remove('auth_token');
+                await post('/auth/logout', {}, {
+                    headers: { Authorization: `Bearer ${response.token}` },
+                }).catch(() => {});
+            } else if (response.status) {
                 const { token, user } = response;
 
                 // Save access token as a cookie

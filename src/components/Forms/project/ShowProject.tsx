@@ -14,6 +14,8 @@ import {
     X,
     Star
 } from "lucide-react";
+import MembersPanel from "./MembersPanel";
+import ProjectHistory from "./ProjectHistory";
 
 interface TimelineImage {
     id: number;
@@ -49,6 +51,7 @@ interface Project {
     description: string;
     location: string;
     status: 'pending' | 'in_progress' | 'completed';
+    is_public?: boolean;
     featured_on_home?: boolean;
     start_date: string;
     end_date: string | null;
@@ -178,6 +181,7 @@ const ShowProject = () => {
         }
     };
 
+    const [historyVersion, setHistoryVersion] = useState(0);
     const [settingCoverId, setSettingCoverId] = useState<number | null>(null);
 
     const handleSetHomeCover = async (photoId: number) => {
@@ -242,6 +246,9 @@ const ShowProject = () => {
                         <h4 className="text-xl font-semibold text-black dark:text-white mb-2">
                             {project.title}
                         </h4>
+                        <p className={`mb-3 inline-flex rounded-full bg-opacity-10 px-3 py-1 text-sm font-medium ${project.is_public ? 'bg-success text-success' : 'bg-warning text-warning'}`}>
+                            {project.is_public ? 'Published on the website' : 'Hidden from the website'}
+                        </p>
                         <div
                             className="prose prose-sm max-w-none text-gray-500 dark:text-gray-400"
                             dangerouslySetInnerHTML={{ __html: project.description }}
@@ -383,6 +390,11 @@ const ShowProject = () => {
                 </div>
             </div>
 
+            <MembersPanel
+                projectId={project.id}
+                onChange={() => setHistoryVersion((version) => version + 1)}
+            />
+            <ProjectHistory key={historyVersion} projectId={project.id} />
         </div>
     );
 };

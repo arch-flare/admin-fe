@@ -54,6 +54,11 @@ const menuGroups = [
         icon: <Settings size={18} />,
         label: "Settings",
         route: "/settings",
+      },
+      {
+        icon: <Users size={18} />,
+        label: "Staff",
+        route: "/staff",
       }
     ]
   },
@@ -67,6 +72,7 @@ const menuGroups = [
         children: [
           { label: "All Projects", route: "/projects" },
           { label: "Add Project", route: "/projects/add" },
+          { label: "Deleted Projects", route: "/projects/deleted" },
         ]
       },
       {

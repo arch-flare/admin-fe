@@ -113,6 +113,21 @@ export const remove = <T = any>(
   params: object = {},
 ): Promise<ApiResponse<T>> => api.delete<T, ApiResponse<T>>(url, { params });
 
+export const patch = <T = any>(
+  url: string,
+  data: object,
+): Promise<ApiResponse<T>> => api.patch<T, ApiResponse<T>>(url, data);
+
+// The first field error from the API, else its message, else the fallback.
+export const getErrorMessage = (error: any, fallback: string): string => {
+  const data = error?.response?.data;
+  const fieldError = data?.errors
+    ? (Object.values(data.errors)[0] as string[] | undefined)?.[0]
+    : undefined;
+
+  return fieldError || data?.message || fallback;
+};
+
 // Helper function to format image URLs
 export const getFullImageUrl = (imagePath: string): string => {
   // Check if the path already includes the storage URL
