@@ -24,6 +24,7 @@ const AddTimeline = () => {
         timeline_date: "",
     });
 
+    const [clientVisible, setClientVisible] = useState(false);
     const [selectedImages, setSelectedImages] = useState<File[]>([]);
     const [imagePreviewUrls, setImagePreviewUrls] = useState<string[]>([]);
     const [loading, setLoading] = useState(false);
@@ -77,6 +78,7 @@ const AddTimeline = () => {
             data.append("title", formData.title);
             data.append("description", formData.description);
             data.append("timeline_date", formData.timeline_date);
+            data.append("client_visible", clientVisible ? "1" : "0");
 
             // Append each image to FormData
             selectedImages.forEach((image, index) => {
@@ -197,6 +199,22 @@ const AddTimeline = () => {
                                 ))}
                             </div>
                         )}
+                    </div>
+
+                    <div className="mb-4.5">
+                        <label className="flex cursor-pointer items-center gap-3 text-sm font-medium text-black dark:text-white">
+                            <input
+                                type="checkbox"
+                                checked={clientVisible}
+                                onChange={(e) => setClientVisible(e.target.checked)}
+                                className="h-4 w-4 accent-primary"
+                            />
+                            Show to client
+                        </label>
+                        <p className="mt-2 text-sm">
+                            The client sees the newest shared entry on their project page, once its date
+                            has arrived. Published projects list every entry on the website, ticked or not.
+                        </p>
                     </div>
 
                     {error && (

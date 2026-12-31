@@ -16,25 +16,7 @@ import {
 } from "lucide-react";
 import MembersPanel from "./MembersPanel";
 import ProjectHistory from "./ProjectHistory";
-
-interface TimelineImage {
-    id: number;
-    project_timeline_id: number;
-    image_path: string;
-    created_at: string;
-    updated_at: string;
-}
-
-interface Timeline {
-    id: number;
-    project_id: number;
-    title: string;
-    description: string;
-    timeline_date: string;
-    created_at: string;
-    updated_at: string;
-    images: TimelineImage[];
-}
+import TimelinePanel, { Timeline } from "./TimelinePanel";
 
 interface ProjectPhoto {
     id: number;
@@ -389,6 +371,18 @@ const ShowProject = () => {
                     )}
                 </div>
             </div>
+
+            <TimelinePanel
+                projectId={project.id}
+                timelines={project.timelines}
+                onDeleted={(timelineId) => {
+                    setProject({
+                        ...project,
+                        timelines: project.timelines.filter((t) => t.id !== timelineId),
+                    });
+                    setHistoryVersion((version) => version + 1);
+                }}
+            />
 
             <MembersPanel
                 projectId={project.id}

@@ -32,6 +32,8 @@ const labels: Record<string, string> = {
   "invitation.sent": "Invitation sent",
   "invitation.accepted": "Invitation accepted",
   "client.notified": "Client notified",
+  "timeline.shared": "Update shared with client",
+  "timeline.unshared": "Update no longer shared",
 };
 
 const describe = ({ action, details }: Row) => {
