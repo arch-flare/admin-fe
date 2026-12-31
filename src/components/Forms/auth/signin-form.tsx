@@ -2,7 +2,6 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import Cookies from 'js-cookie';
 import { post } from "@/utils/api";
 import type { AxiosError } from 'axios';
@@ -22,7 +21,6 @@ interface LoginError {
 }
 
 const SignInForm: React.FC = () => {
-    const router = useRouter();
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
     const [error, setError] = useState<string | null>(null);
@@ -54,7 +52,9 @@ const SignInForm: React.FC = () => {
                 localStorage.setItem('user_data', JSON.stringify(user));
 
                 // Redirect to the home page after successful login
-                router.push('/');
+                // A full load: the router may still hold "go to sign in" for this
+                // page, saved when the logo link was preloaded while signed out.
+                window.location.assign('/');
             } else {
                 setError(response.message || 'Login failed. Please try again.');
             }
