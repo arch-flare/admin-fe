@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { post } from "@/utils/api";
 import { useParams, useRouter } from "next/navigation";
+import { projectHome } from "./home";
 import { ImagePlus, X, Loader2 } from "lucide-react";
 import dynamic from "next/dynamic";
 
@@ -88,7 +89,7 @@ const AddTimeline = () => {
             const response = await post(`/projects/${projectId}/timelines`, data);
 
             if (response.status) {
-                router.push(`/projects/${projectId}/show`);
+                router.push(projectHome(projectId, "progress"));
             } else {
                 setError("Failed to create timeline entry. Please try again.");
             }
@@ -239,7 +240,7 @@ const AddTimeline = () => {
                         </button>
                         <button
                             type="button"
-                            onClick={() => router.push(`/projects/${projectId}/show`)}
+                            onClick={() => router.push(projectHome(projectId, "progress"))}
                             className="flex w-full justify-center rounded bg-body p-3 font-medium text-black hover:bg-opacity-90 dark:bg-meta-4 dark:text-white"
                         >
                             Cancel

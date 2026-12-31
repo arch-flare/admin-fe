@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { Edit, Plus, Trash2 } from "lucide-react";
 import { getErrorMessage, getFullImageUrl, remove } from "@/utils/api";
+import { clientQuery } from "./home";
 
 export interface Timeline {
     id: number;
@@ -25,11 +26,12 @@ const plainText = (html: string) => {
 
 interface Props {
     projectId: number;
+    clientId?: number;
     timelines: Timeline[];
     onDeleted: (timelineId: number) => void;
 }
 
-const TimelinePanel = ({ projectId, timelines, onDeleted }: Props) => {
+const TimelinePanel = ({ projectId, clientId, timelines, onDeleted }: Props) => {
     const router = useRouter();
 
     // Newest date first, then the latest added.
@@ -55,7 +57,7 @@ const TimelinePanel = ({ projectId, timelines, onDeleted }: Props) => {
                     <h3 className="font-medium text-black dark:text-white">Project Timeline</h3>
                     <button
                         type="button"
-                        onClick={() => router.push(`/projects/${projectId}/timelines/add`)}
+                        onClick={() => router.push(`/projects/${projectId}/timelines/add${clientQuery(clientId)}`)}
                         className="flex items-center gap-2 rounded-md bg-primary px-4 py-2 text-white hover:bg-opacity-90"
                     >
                         <Plus size={16} />
@@ -88,7 +90,7 @@ const TimelinePanel = ({ projectId, timelines, onDeleted }: Props) => {
                                     <div className="flex gap-1">
                                         <button
                                             type="button"
-                                            onClick={() => router.push(`/projects/${projectId}/timelines/edit/${timeline.id}`)}
+                                            onClick={() => router.push(`/projects/${projectId}/timelines/edit/${timeline.id}${clientQuery(clientId)}`)}
                                             className="p-2 text-primary hover:opacity-80"
                                             aria-label={`Edit ${timeline.title}`}
                                             title="Edit"

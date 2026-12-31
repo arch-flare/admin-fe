@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { useParams, useRouter } from "next/navigation";
+import { projectHome } from "./home";
 import { get, post, remove, getFullImageUrl } from "@/utils/api";
 import { Loader2, ImagePlus, Star, Trash2, X } from "lucide-react";
 import dynamic from "next/dynamic";
@@ -146,7 +147,7 @@ const EditProject = () => {
             const response: any = await post(`/projects/${id}`, data);
 
             if (response.status) {
-                router.push(`/projects/${id}/show`);
+                router.push(projectHome(id));
             } else {
                 setError(response.message || "Failed to update project. Please try again.");
             }
@@ -428,7 +429,7 @@ const EditProject = () => {
                         </button>
                         <button
                             type="button"
-                            onClick={() => router.push(`/projects/${id}/show`)}
+                            onClick={() => router.push(projectHome(id))}
                             className="flex w-full justify-center rounded bg-body p-3 font-medium text-black hover:bg-opacity-90 dark:bg-meta-4 dark:text-white"
                         >
                             Cancel

@@ -18,6 +18,7 @@ import MembersPanel from "./MembersPanel";
 import ProjectHistory from "./ProjectHistory";
 import TimelinePanel, { Timeline } from "./TimelinePanel";
 import FilesPanel from "./FilesPanel";
+import { clientQuery } from "./home";
 
 interface ProjectPhoto {
     id: number;
@@ -44,7 +45,26 @@ interface Project {
     timelines: Timeline[];
 }
 
-const ShowProject = () => {
+// In the order a project runs.
+const SECTIONS = [
+    ['details', 'Details'],
+    ['people', 'People'],
+    ['progress', 'Progress'],
+    ['photos', 'Photos'],
+    ['files', 'Files'],
+    ['history', 'History'],
+];
+
+interface Props {
+    projectId?: number;
+    clientId?: number;
+    // Given under a client, to show one section at a time.
+    section?: string;
+    onSection?: (section: string) => void;
+}
+
+// The props are for showing it under a client, where the URL's `id` is the client.
+const ShowProject = ({ projectId, clientId, section, onSection }: Props = {}) => {
     const router = useRouter();
     const [project, setProject] = useState<Project | null>(null);
     const [loading, setLoading] = useState(true);
@@ -54,7 +74,8 @@ const ShowProject = () => {
     const [photoPreviewUrls, setPhotoPreviewUrls] = useState<string[]>([]);
 
     // Get project ID from URL
-    const { id } = useParams();
+    const params = useParams();
+    const id = projectId ?? params.id;
 
     useEffect(() => {
         const fetchProject = async () => {
@@ -205,8 +226,29 @@ const ShowProject = () => {
         );
     }
 
+    // Hidden, not removed, so an upload or a half filled form survives a switch.
+    const open = SECTIONS.some(([key]) => key === section) ? section : 'details';
+    const shown = (key: string) => (!onSection || open === key ? undefined : 'hidden');
+
     return (
-        <div className="grid grid-cols-1 gap-6">
+        <div className="flex flex-col gap-6">
+            {onSection && (
+                <nav aria-label="Project sections" className="flex flex-wrap gap-2">
+                    {SECTIONS.map(([key, label]) => (
+                        <button
+                            key={key}
+                            type="button"
+                            aria-current={open === key ? 'page' : undefined}
+                            onClick={() => onSection(key)}
+                            className={`rounded-md border px-4 py-2 text-sm font-medium ${open === key ? 'border-primary bg-primary text-white' : 'border-stroke bg-white text-black dark:border-strokedark dark:bg-boxdark dark:text-white'}`}
+                        >
+                            {label}
+                        </button>
+                    ))}
+                </nav>
+            )}
+
+            <div className={shown('details')}>
             {/* Project Details Card */}
             <div className="rounded-sm border border-stroke bg-white shadow-default dark:border-strokedark dark:bg-boxdark">
                 <div className="border-b border-stroke px-6.5 py-4 dark:border-strokedark">
@@ -215,7 +257,7 @@ const ShowProject = () => {
                             Project Details
                         </h3>
                         <button
-                            onClick={() => router.push(`/projects/${project.id}/edit`)}
+                            onClick={() => router.push(`/projects/${project.id}/edit${clientQuery(clientId)}`)}
                             className="flex items-center gap-2 rounded-md bg-primary px-4 py-2 text-white hover:bg-opacity-90"
                         >
                             <Edit size={16} />
@@ -260,6 +302,9 @@ const ShowProject = () => {
                 </div>
             </div>
 
+            </div>
+
+            <div className={shown('photos')}>
             {/* Project Photos Section */}
             <div className="rounded-sm border border-stroke bg-white shadow-default dark:border-strokedark dark:bg-boxdark">
                 <div className="border-b border-stroke px-6.5 py-4 dark:border-strokedark">
@@ -373,8 +418,12 @@ const ShowProject = () => {
                 </div>
             </div>
 
+            </div>
+
+            <div className={shown('progress')}>
             <TimelinePanel
                 projectId={project.id}
+                clientId={clientId}
                 timelines={project.timelines}
                 onDeleted={(timelineId) => {
                     setProject({
@@ -385,16 +434,26 @@ const ShowProject = () => {
                 }}
             />
 
+            </div>
+
+            <div className={shown('files')}>
             <FilesPanel
                 projectId={project.id}
                 onChange={() => setHistoryVersion((version) => version + 1)}
             />
 
+            </div>
+
+            <div className={shown('people')}>
             <MembersPanel
                 projectId={project.id}
                 onChange={() => setHistoryVersion((version) => version + 1)}
             />
+            </div>
+
+            <div className={shown('history')}>
             <ProjectHistory key={historyVersion} projectId={project.id} />
+            </div>
         </div>
     );
 };

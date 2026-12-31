@@ -9,6 +9,7 @@ import ClickOutside from "@/components/ClickOutside";
 import useLocalStorage from "@/hooks/useLocalStorage";
 import useEmailSummary from "@/hooks/useEmailSummary";
 import {
+  Contact,
   LayoutDashboard,
   ShoppingBag,
   ShoppingCart,
@@ -56,6 +57,11 @@ const menuGroups = [
         icon: <Settings size={18} />,
         label: "Settings",
         route: "/settings",
+      },
+      {
+        icon: <Contact size={18} />,
+        label: "Clients",
+        route: "/clients",
       },
       {
         icon: <Users size={18} />,
