@@ -5,6 +5,7 @@ import "@/css/satoshi.css";
 import "@/css/style.css";
 import React, { Suspense, useEffect, useState } from "react";
 import Loader from "@/components/common/Loader";
+import { ChatProvider } from "@/contexts/ChatContext";
 import PostHogProvider from "@/components/common/PostHogProvider";
 
 export default function RootLayout({
@@ -27,7 +28,7 @@ export default function RootLayout({
         <div className="min-h-screen bg-whiten dark:bg-boxdark-2 dark:text-bodydark">
           <Suspense fallback={null}>
             <PostHogProvider>
-              {loading ? <Loader /> : children}
+              <ChatProvider>{loading ? <Loader /> : children}</ChatProvider>
             </PostHogProvider>
           </Suspense>
         </div>

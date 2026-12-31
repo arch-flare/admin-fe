@@ -36,6 +36,7 @@ const labels: Record<string, string> = {
   "timeline.unshared": "Update no longer shared",
   "record.created": "Work record added",
   "meeting.joined": "Joined a meeting",
+  "chat.removed": "Removed a chat message",
   "record.updated": "Work record edited",
   "record.status_changed": "Work record status changed",
   "record.deleted": "Work record deleted",

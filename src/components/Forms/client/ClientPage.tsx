@@ -1,5 +1,6 @@
 "use client";
 
+import { useChat } from "@/contexts/ChatContext";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
@@ -60,6 +61,8 @@ const formOf = (client: Detail) => ({
 });
 
 const ClientPage = () => {
+  const chat = useChat();
+  const unreadFor = (id: number) => chat.projects.find((p) => p.id === id)?.unread ?? 0;
   const { id } = useParams<{ id: string }>();
   const [client, setClient] = useState<Detail | null>(null);
   const [form, setForm] = useState<ReturnType<typeof formOf> | null>(null);
@@ -216,6 +219,11 @@ const ClientPage = () => {
                     <Link href={`/clients/${client.id}/projects/${project.id}`} className="font-medium text-primary hover:underline">
                       {project.title}
                     </Link>
+                    {unreadFor(project.id) > 0 && (
+                      <Link href={`/clients/${client.id}/projects/${project.id}?view=chat`} className="ml-2 text-sm font-medium text-danger hover:underline">
+                        {unreadFor(project.id)} new in chat
+                      </Link>
+                    )}
                     <p className="text-sm">
                       {project.kind === "primary" ? "Main client" : "Viewer"}, project {project.status.replace("_", " ")}
                     </p>

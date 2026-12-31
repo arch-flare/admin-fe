@@ -29,6 +29,8 @@ const typeLabel = {
   client_meeting_cancelled: "Meeting cancelled",
   client_meeting_reminder: "Meeting reminder",
   staff_meeting_waiting: "Client waiting",
+  client_chat_unread: "Unread chat",
+  staff_chat_unread: "Unread client chat",
 };
 
 const statusLabel = {

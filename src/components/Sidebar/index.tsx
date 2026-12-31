@@ -7,6 +7,7 @@ import Image from "next/image";
 import SidebarItem from "@/components/Sidebar/SidebarItem";
 import ClickOutside from "@/components/ClickOutside";
 import useLocalStorage from "@/hooks/useLocalStorage";
+import { useChat } from "@/contexts/ChatContext";
 import useEmailSummary from "@/hooks/useEmailSummary";
 import {
   Contact,
@@ -156,6 +157,7 @@ const Sidebar = ({ sidebarOpen, setSidebarOpen }: SidebarProps) => {
   const pathname = usePathname();
   const [pageName, setPageName] = useLocalStorage("selectedMenu", "dashboard");
   const { needs_attention } = useEmailSummary();
+  const chat = useChat();
 
   return (
     <ClickOutside onClick={() => setSidebarOpen(false)}>
@@ -197,6 +199,31 @@ const Sidebar = ({ sidebarOpen, setSidebarOpen }: SidebarProps) => {
         <div className="no-scrollbar flex flex-col overflow-y-auto duration-300 ease-linear">
           {/* <!-- Sidebar Menu --> */}
           <nav className="mt-5 px-4 py-4 lg:mt-9 lg:px-6">
+            {chat.projects.length > 0 && (
+              <div className="ph-no-capture">
+                <h3 className="mb-4 ml-4 text-sm font-semibold text-bodydark2">NEW MESSAGES</h3>
+                <ul className="mb-6 flex flex-col gap-1.5">
+                  {chat.projects.map((project) => (
+                    <li key={project.id}>
+                      <Link
+                        href={
+                          project.client_id
+                            ? `/clients/${project.client_id}/projects/${project.id}?view=chat`
+                            : `/projects/${project.id}/show`
+                        }
+                        className="flex items-center justify-between gap-2 rounded-sm px-4 py-2 font-medium text-bodydark1 hover:bg-graydark dark:hover:bg-meta-4"
+                      >
+                        <span className="truncate">{project.title}</span>
+                        <span className="rounded-full bg-primary px-2 py-0.5 text-xs text-white">
+                          {project.unread}
+                          <span className="sr-only"> unread</span>
+                        </span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
             {menuGroups.map((group, groupIndex) => (
               <div key={groupIndex}>
                 <h3 className="mb-4 ml-4 text-sm font-semibold text-bodydark2">

@@ -2,9 +2,11 @@
 
 import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useChat } from "@/contexts/ChatContext";
 import ShowProject from "../project/ShowProject";
 import { card, cardHeader, linkButton } from "../project/ui";
+import ChatPanel from "./ChatPanel";
 import RecordsPanel from "./RecordsPanel";
 
 // One of a client's projects, with everything about it, inside Clients.
@@ -12,7 +14,17 @@ const ClientProject = () => {
   const { id, projectId } = useParams<{ id: string; projectId: string }>();
   // The address right after an in app move is only reliable from the router.
   const asked = useSearchParams();
-  const [view, setView] = useState(asked.get("view") === "project" ? "project" : "work");
+  const wanted = asked.get("view");
+  const [view, setView] = useState(wanted === "project" || wanted === "chat" ? wanted : "work");
+  const chat = useChat();
+  const unread = chat.projects.find((p) => p.id === Number(projectId))?.unread ?? 0;
+  const notSent = chat.failed[projectId] ?? 0;
+  const chatLabel = `Chat${unread ? ` (${unread} new)` : ""}${notSent ? ` (${notSent} not sent)` : ""}`;
+
+  // A link from the side menu can ask for the chat while this page is open.
+  useEffect(() => {
+    if (wanted === "chat") setView("chat");
+  }, [wanted]);
   const [section, setSection] = useState(asked.get("section") ?? "details");
 
   const keep = (key: string, value: string) => {
@@ -49,6 +61,7 @@ const ClientProject = () => {
         {[
           ["work", "Work records"],
           ["project", "Project, files and people"],
+          ["chat", chatLabel],
         ].map(([key, label]) => (
           <button
             key={key}
@@ -67,6 +80,13 @@ const ClientProject = () => {
           <h2 className={cardHeader}>Work records</h2>
           <div className="p-6.5">
             <RecordsPanel projectId={Number(projectId)} clientId={Number(id)} onCall={onCall} />
+          </div>
+        </div>
+      ) : view === "chat" ? (
+        <div className={card}>
+          <h2 className={cardHeader}>Chat</h2>
+          <div className="p-6.5">
+            <ChatPanel key={projectId} projectId={Number(projectId)} />
           </div>
         </div>
       ) : (
