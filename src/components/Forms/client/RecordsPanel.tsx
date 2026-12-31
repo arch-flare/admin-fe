@@ -37,6 +37,7 @@ interface Item {
   minutes: number | null;
   editable: boolean;
   deletable: boolean;
+  joinable: boolean;
   next: string[];
 }
 
@@ -117,14 +118,22 @@ const blank = (type: RecordType, item?: Item, videoReady = true) =>
     }),
   );
 
-const RecordsPanel = ({ projectId, clientId }: { projectId: number; clientId: number }) => {
+interface Props {
+  projectId: number;
+  clientId: number;
+  // Told when a call starts and stops, so leaving this view can ask first.
+  onCall?: (calling: boolean) => void;
+}
+
+const RecordsPanel = ({ projectId, clientId, onCall }: Props) => {
   const [type, setType] = useState(firstType);
   const [data, setData] = useState<Data | null>(null);
   const [form, setForm] = useState<Record<string, string> | null>(null);
   const [editing, setEditing] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [call, setCall] = useState<{ title: string; url: string } | null>(null);
+  const [call, setCall] = useState<{ id: number; title: string; url: string } | null>(null);
+  const callBox = useRef<HTMLDivElement>(null);
   // A slow answer for another tab must not replace this one.
   const latest = useRef(0);
   const url = `/projects/${projectId}/records`;
@@ -145,10 +154,25 @@ const RecordsPanel = ({ projectId, clientId }: { projectId: number; clientId: nu
     load();
   }, [load]);
 
+  const calling = call !== null;
+
+  useEffect(() => {
+    onCall?.(calling);
+    if (!calling) return;
+
+    // The call opens above the list, often off screen.
+    callBox.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    // A reload or a closed tab would drop it: the browser asks first.
+    const ask = (e: BeforeUnloadEvent) => e.preventDefault();
+    window.addEventListener("beforeunload", ask);
+    return () => window.removeEventListener("beforeunload", ask);
+  }, [calling, onCall]);
+
   // The form stays closed unless a button asks for it filled in.
   const choose = (next: string, values: Record<string, string> | null = null) => {
     // The open tab would be cleared and never loaded again.
     if (next === type) return;
+    if (call && !window.confirm("This ends your call. Leave it?")) return;
 
     const address = new URL(window.location.href);
     address.searchParams.set("record", next);
@@ -206,7 +230,14 @@ const RecordsPanel = ({ projectId, clientId }: { projectId: number; clientId: nu
       return;
     }
 
-    run(() => post(`${url}/${item.id}/status`, { status, reason }), reset);
+    run(
+      () => post(`${url}/${item.id}/status`, { status, reason }),
+      () => {
+        reset();
+        // A held or cancelled meeting has no call to stay in.
+        if (call?.id === item.id) setCall(null);
+      },
+    );
   };
 
   const join = async (item: Item) => {
@@ -215,7 +246,7 @@ const RecordsPanel = ({ projectId, clientId }: { projectId: number; clientId: nu
 
     try {
       const response: any = await post(`${url}/${item.id}/join`, {});
-      setCall({ title: item.title, url: response.url });
+      setCall({ id: item.id, title: item.title, url: response.url });
     } catch (err) {
       setError(getErrorMessage(err, "Could not join. Try again."));
     } finally {
@@ -369,7 +400,8 @@ const RecordsPanel = ({ projectId, clientId }: { projectId: number; clientId: nu
       )}
 
       {call && (
-        <div className="flex flex-col gap-2">
+        // Room is left for the fixed header when scrolled to.
+        <div ref={callBox} className="flex scroll-mt-24 flex-col gap-2">
           <p className="font-medium text-black dark:text-white">{call.title}</p>
           <iframe
             src={call.url}
@@ -415,7 +447,7 @@ const RecordsPanel = ({ projectId, clientId }: { projectId: number; clientId: nu
               </p>
               {item.body && <p className="whitespace-pre-wrap break-words text-sm">{item.body}</p>}
               <div className="mt-1 flex flex-wrap gap-4">
-                {item.place === "1" && item.status === "planned" && (
+                {item.joinable && (
                   <button type="button" className={linkButton} disabled={busy} onClick={() => join(item)}>
                     Join
                   </button>

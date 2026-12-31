@@ -25,7 +25,7 @@ export function middleware(request: NextRequest) {
   // Unauthenticated users may only reach public (auth) pages.
   if (!token && !isPublic(pathname)) {
     const signInUrl = new URL("/auth/signin", request.url);
-    signInUrl.searchParams.set("redirect", pathname);
+    signInUrl.searchParams.set("redirect", pathname + request.nextUrl.search);
     return NextResponse.redirect(signInUrl);
   }
 

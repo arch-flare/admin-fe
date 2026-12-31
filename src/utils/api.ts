@@ -56,7 +56,8 @@ api.interceptors.response.use(
     if (error.response?.status === 401 && typeof window !== "undefined") {
       Cookies.remove("auth_token");
       if (!window.location.pathname.startsWith("/auth/")) {
-        window.location.href = "/auth/signin";
+        const here = window.location.pathname + window.location.search;
+        window.location.href = `/auth/signin?redirect=${encodeURIComponent(here)}`;
       }
     }
 

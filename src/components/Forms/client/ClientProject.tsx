@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
-import { useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import ShowProject from "../project/ShowProject";
 import { card, cardHeader, linkButton } from "../project/ui";
 import RecordsPanel from "./RecordsPanel";
@@ -21,7 +21,15 @@ const ClientProject = () => {
     window.history.replaceState(null, "", address);
   };
 
+  // A ref: nothing on screen changes while a call runs.
+  const calling = useRef(false);
+  const onCall = useCallback((on: boolean) => {
+    calling.current = on;
+  }, []);
+  const mayLeave = () => !calling.current || window.confirm("This ends your call. Leave it?");
+
   const show = (next: string) => {
+    if (next === view || !mayLeave()) return;
     keep("view", next);
     setView(next);
   };
@@ -33,7 +41,7 @@ const ClientProject = () => {
 
   return (
     <div className="flex flex-col gap-6">
-      <Link href={`/clients/${id}`} className={linkButton}>
+      <Link href={`/clients/${id}`} className={linkButton} onClick={(e) => !mayLeave() && e.preventDefault()}>
         Back to the client
       </Link>
 
@@ -58,7 +66,7 @@ const ClientProject = () => {
         <div className={card}>
           <h2 className={cardHeader}>Work records</h2>
           <div className="p-6.5">
-            <RecordsPanel projectId={Number(projectId)} clientId={Number(id)} />
+            <RecordsPanel projectId={Number(projectId)} clientId={Number(id)} onCall={onCall} />
           </div>
         </div>
       ) : (

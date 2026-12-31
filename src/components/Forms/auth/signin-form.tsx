@@ -51,10 +51,16 @@ const SignInForm: React.FC = () => {
                 // Save user data in localStorage
                 localStorage.setItem('user_data', JSON.stringify(user));
 
-                // Redirect to the home page after successful login
+                // Back to the page that asked for sign in, else the home page. Only
+                // an address on this site, so a crafted link cannot send staff away.
+                const asked = new URLSearchParams(window.location.search).get('redirect');
+                const target = new URL(asked || '/', window.location.origin);
+                const next = target.origin === window.location.origin && !target.pathname.startsWith('/auth/')
+                    ? target.pathname + target.search
+                    : '/';
                 // A full load: the router may still hold "go to sign in" for this
                 // page, saved when the logo link was preloaded while signed out.
-                window.location.assign('/');
+                window.location.assign(next);
             } else {
                 setError(response.message || 'Login failed. Please try again.');
             }
