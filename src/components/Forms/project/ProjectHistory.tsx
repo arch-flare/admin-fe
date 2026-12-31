@@ -34,6 +34,14 @@ const labels: Record<string, string> = {
   "client.notified": "Client notified",
   "timeline.shared": "Update shared with client",
   "timeline.unshared": "Update no longer shared",
+  "attachment.uploaded": "File uploaded",
+  "attachment.updated": "File edited",
+  "attachment.shared": "File shared with client",
+  "attachment.unshared": "File no longer shared",
+  "attachment.removed": "File removed",
+  "attachment.restored": "File restored",
+  "attachment.erased": "File erased",
+  "attachment.downloaded": "File downloaded",
 };
 
 const describe = ({ action, details }: Row) => {
@@ -98,7 +106,9 @@ const ProjectHistory = ({ projectId }: { projectId: number }) => {
               <li key={row.id} className="flex flex-wrap justify-between gap-2 py-2">
                 <span className="text-black dark:text-white">{describe(row)}</span>
                 <span className="text-sm">
-                  {row.actor ?? "Unknown"} ·{" "}
+                  {row.actor ??
+                    (row.action === "attachment.erased" ? "System" : "Unknown")}{" "}
+                  ·{" "}
                   {new Date(row.created_at).toLocaleString()}
                 </span>
               </li>

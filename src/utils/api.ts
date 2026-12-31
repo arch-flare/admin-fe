@@ -118,6 +118,33 @@ export const patch = <T = any>(
   data: object,
 ): Promise<ApiResponse<T>> => api.patch<T, ApiResponse<T>>(url, data);
 
+// A plain link sends no token, so the file is fetched and then saved.
+export const download = async (url: string, name: string): Promise<void> => {
+  let blob: Blob;
+
+  try {
+    blob = (await api.get(url, { responseType: "blob", timeout: 0 })) as unknown as Blob;
+  } catch (error: any) {
+    // An error answer arrives as a file too: read its message out.
+    if (error?.response?.data instanceof Blob) {
+      try {
+        error.response.data = JSON.parse(await error.response.data.text());
+      } catch {
+        error.response.data = undefined;
+      }
+    }
+
+    throw error;
+  }
+
+  const address = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = address;
+  link.download = name;
+  link.click();
+  URL.revokeObjectURL(address);
+};
+
 // The first field error from the API, else its message, else the fallback.
 export const getErrorMessage = (error: any, fallback: string): string => {
   const data = error?.response?.data;

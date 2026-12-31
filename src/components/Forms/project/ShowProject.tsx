@@ -17,6 +17,7 @@ import {
 import MembersPanel from "./MembersPanel";
 import ProjectHistory from "./ProjectHistory";
 import TimelinePanel, { Timeline } from "./TimelinePanel";
+import FilesPanel from "./FilesPanel";
 
 interface ProjectPhoto {
     id: number;
@@ -382,6 +383,11 @@ const ShowProject = () => {
                     });
                     setHistoryVersion((version) => version + 1);
                 }}
+            />
+
+            <FilesPanel
+                projectId={project.id}
+                onChange={() => setHistoryVersion((version) => version + 1)}
             />
 
             <MembersPanel

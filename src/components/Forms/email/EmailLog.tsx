@@ -22,6 +22,8 @@ const typeLabel = {
   staff_list_changed: "Staff list alert",
   email_changed: "Email changed alert",
   password_changed: "Password changed alert",
+  client_files_added: "New files for client",
+  staff_files_uploaded: "Client uploaded files",
 };
 
 const statusLabel = {
