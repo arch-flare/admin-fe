@@ -29,7 +29,25 @@ interface Member {
   invited_at: string | null;
   invite_expires_at: string | null;
   last_sign_in_at: string | null;
+  email_status:
+    | "queued"
+    | "sent"
+    | "delivered"
+    | "bounced"
+    | "failed"
+    | "cancelled"
+    | null;
 }
+
+// Words, not colour alone, say what happened to the newest email.
+const emailLabel = {
+  queued: "Email waiting to be sent",
+  sent: "Email sent",
+  delivered: "Email delivered",
+  bounced: "Email bounced. Check the address.",
+  failed: "Email failed to send",
+  cancelled: "Email cancelled",
+};
 
 const date = (value: string) => new Date(value).toLocaleDateString();
 
@@ -192,6 +210,9 @@ const MembersPanel = ({
                       {member.added_by && ` by ${member.added_by}`}
                     </p>
                     <p className="text-sm">{accountLabel(member)}</p>
+                    {member.email_status && (
+                      <p className="text-sm">{emailLabel[member.email_status]}</p>
+                    )}
                   </div>
                   <div className="flex gap-4">
                     {!member.disabled_at && (

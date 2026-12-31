@@ -77,9 +77,9 @@ const StaffManager = () => {
       (response) => {
         setForm(emptyForm);
         setNotice(
-          response.email_sent
-            ? "Admin added. They have been emailed a link to set their password. If it expires, they can use “Forgot password” on the sign in page."
-            : "Admin added, but an email did not send. Ask them to use “Forgot password” on the sign in page.",
+          response.email_queued
+            ? "Admin added. A link to set their password is queued and should arrive within about a minute. If it expires, they can use “Forgot password” on the sign in page."
+            : "Admin added, but an email could not be queued. Ask them to use “Forgot password” on the sign in page.",
         );
       },
     );
@@ -96,9 +96,9 @@ const StaffManager = () => {
         setRemoving(null);
         setPassword("");
         setNotice(
-          response.email_sent
+          response.email_queued
             ? "Admin access removed."
-            : "Admin access removed, but the email to staff did not send.",
+            : "Admin access removed, but the email to staff could not be queued.",
         );
       },
     );
