@@ -24,6 +24,11 @@ const typeLabel = {
   password_changed: "Password changed alert",
   client_files_added: "New files for client",
   staff_files_uploaded: "Client uploaded files",
+  client_meeting_invited: "Meeting invite",
+  client_meeting_changed: "Meeting changed",
+  client_meeting_cancelled: "Meeting cancelled",
+  client_meeting_reminder: "Meeting reminder",
+  staff_meeting_waiting: "Client waiting",
 };
 
 const statusLabel = {

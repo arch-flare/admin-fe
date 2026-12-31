@@ -4,13 +4,20 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { get, getErrorMessage, post, put, remove } from "@/utils/api";
 import { button, errorBox, input, linkButton } from "../project/ui";
 
-type Input = "text" | "textarea" | "money" | "number" | "date" | "datetime-local" | "url" | "invoice";
+type Input = "text" | "textarea" | "money" | "number" | "date" | "datetime-local" | "url" | "invoice" | "minutes" | "select";
+
+interface Extra {
+  default?: string;
+  options?: Record<string, string>;
+  // Shown only while another field has this value.
+  when?: [string, string];
+}
 
 interface RecordType {
   label: string;
   stage: string;
   one: string;
-  fields: Record<string, [string, Input, boolean]>;
+  fields: Record<string, [string, Input, boolean, Extra?]>;
 }
 
 interface Item {
@@ -26,6 +33,8 @@ interface Item {
   link: string | null;
   reason: string | null;
   parent_id: number | null;
+  place: string | null;
+  minutes: number | null;
   editable: boolean;
   deletable: boolean;
   next: string[];
@@ -33,6 +42,7 @@ interface Item {
 
 interface Data {
   types: Record<string, RecordType>;
+  video_ready: boolean;
   waiting: Partial<Record<string, number>>;
   records: Item[];
   invoices: { id: number; label: string }[];
@@ -97,10 +107,12 @@ const money = (value: number) =>
 const when = (value: string) =>
   new Date(value).toLocaleString("en-GB", value.endsWith("00:00") ? { dateStyle: "medium" } : { dateStyle: "medium", timeStyle: "short" });
 
-const blank = (type: RecordType, item?: Item) =>
+const blank = (type: RecordType, item?: Item, videoReady = true) =>
   Object.fromEntries(
-    Object.entries(type.fields).map(([name, [, kind]]) => {
-      const value = item ? item[name as keyof Item] : null;
+    Object.entries(type.fields).map(([name, [, kind, , extra]]) => {
+      // Without video set up, a new meeting starts as held somewhere else.
+      const fallback = name === "place" && !videoReady ? "0" : (extra?.default ?? "");
+      const value = item ? item[name as keyof Item] : fallback;
       return [name, value == null ? "" : kind === "date" ? String(value).slice(0, 10) : String(value)];
     }),
   );
@@ -112,6 +124,7 @@ const RecordsPanel = ({ projectId, clientId }: { projectId: number; clientId: nu
   const [editing, setEditing] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [call, setCall] = useState<{ title: string; url: string } | null>(null);
   // A slow answer for another tab must not replace this one.
   const latest = useRef(0);
   const url = `/projects/${projectId}/records`;
@@ -143,6 +156,7 @@ const RecordsPanel = ({ projectId, clientId }: { projectId: number; clientId: nu
     setType(next);
     setForm(values);
     setEditing(null);
+    setCall(null);
     setError(null);
     setData((current) => current && { ...current, records: [] });
   };
@@ -195,7 +209,23 @@ const RecordsPanel = ({ projectId, clientId }: { projectId: number; clientId: nu
     run(() => post(`${url}/${item.id}/status`, { status, reason }), reset);
   };
 
-  const field = (name: string, [label, kind, required]: [string, Input, boolean]) => {
+  const join = async (item: Item) => {
+    setBusy(true);
+    setError(null);
+
+    try {
+      const response: any = await post(`${url}/${item.id}/join`, {});
+      setCall({ title: item.title, url: response.url });
+    } catch (err) {
+      setError(getErrorMessage(err, "Could not join. Try again."));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const field = (name: string, [label, kind, required, extra]: [string, Input, boolean, Extra?]) => {
+    if (extra?.when && form?.[extra.when[0]] !== extra.when[1]) return null;
+
     const id = `record-${projectId}-${name}`;
     const props = {
       id,
@@ -210,10 +240,18 @@ const RecordsPanel = ({ projectId, clientId }: { projectId: number; clientId: nu
       <div key={name} className={kind === "textarea" ? "md:col-span-2" : ""}>
         <label htmlFor={id} className="mb-1 block text-sm font-medium text-black dark:text-white">
           {label}
-          {!required && " (optional)"}
+          {!required && !extra?.default && " (optional)"}
         </label>
         {kind === "textarea" ? (
           <textarea {...props} rows={3} />
+        ) : kind === "select" ? (
+          <select {...props}>
+            {Object.entries(extra?.options ?? {}).map(([value, text]) => (
+              <option key={value} value={value} disabled={name === "place" && value === "1" && !data.video_ready && props.value !== "1"}>
+                {text}
+              </option>
+            ))}
+          </select>
         ) : kind === "invoice" ? (
           <select {...props}>
             <option value="">Choose an invoice</option>
@@ -226,7 +264,9 @@ const RecordsPanel = ({ projectId, clientId }: { projectId: number; clientId: nu
         ) : (
           <input
             {...props}
-            type={kind === "money" || kind === "number" ? "number" : kind}
+            type={kind === "money" || kind === "number" || kind === "minutes" ? "number" : kind}
+            min={kind === "minutes" ? 15 : undefined}
+            max={kind === "minutes" ? 240 : undefined}
             step={kind === "money" ? "0.01" : undefined}
           />
         )}
@@ -305,7 +345,7 @@ const RecordsPanel = ({ projectId, clientId }: { projectId: number; clientId: nu
       )}
 
       {!form && (
-        <button type="button" className={`${button} self-start`} onClick={() => setForm(blank(current))}>
+        <button type="button" className={`${button} self-start`} onClick={() => setForm(blank(current, undefined, data.video_ready))}>
           Add {current.one}
         </button>
       )}
@@ -322,6 +362,30 @@ const RecordsPanel = ({ projectId, clientId }: { projectId: number; clientId: nu
             </button>
           </div>
         </form>
+      )}
+
+      {type === "meeting" && !data.video_ready && (
+        <p className="text-sm">Video is not set up yet, so meetings can only be held somewhere else.</p>
+      )}
+
+      {call && (
+        <div className="flex flex-col gap-2">
+          <p className="font-medium text-black dark:text-white">{call.title}</p>
+          <iframe
+            src={call.url}
+            title={`Video call: ${call.title}`}
+            allow="camera; microphone; fullscreen; display-capture; autoplay"
+            className="h-[70vh] min-h-[420px] w-full rounded border border-stroke bg-black dark:border-strokedark"
+          />
+          <div className="flex gap-4">
+            <a href={call.url} target="_blank" rel="noopener noreferrer" className={linkButton}>
+              Call not showing? Open it in a new tab
+            </a>
+            <button type="button" className={linkButton} onClick={() => setCall(null)}>
+              Leave the call
+            </button>
+          </div>
+        </div>
       )}
 
       {data.records.length === 0 ? (
@@ -342,6 +406,8 @@ const RecordsPanel = ({ projectId, clientId }: { projectId: number; clientId: nu
                   item.parent_id && data.invoices.find((i) => i.id === item.parent_id)?.label,
                   item.extra_days != null && `${item.extra_days} extra days`,
                   item.happens_at && when(item.happens_at),
+                  item.minutes != null && `${item.minutes} minutes`,
+                  item.place != null && (item.place === "1" ? "In Archflaire" : "Somewhere else"),
                   item.reason && `Reason: ${item.reason}`,
                 ]
                   .filter(Boolean)
@@ -349,6 +415,11 @@ const RecordsPanel = ({ projectId, clientId }: { projectId: number; clientId: nu
               </p>
               {item.body && <p className="whitespace-pre-wrap break-words text-sm">{item.body}</p>}
               <div className="mt-1 flex flex-wrap gap-4">
+                {item.place === "1" && item.status === "planned" && (
+                  <button type="button" className={linkButton} disabled={busy} onClick={() => join(item)}>
+                    Join
+                  </button>
+                )}
                 {item.link && (
                   <a href={item.link} target="_blank" rel="noopener noreferrer" className={linkButton}>
                     Open link
