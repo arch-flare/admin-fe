@@ -12,6 +12,7 @@ interface Project {
     description: string;
     location: string;
     status: 'pending' | 'in_progress' | 'completed';
+    is_public?: boolean;
     featured_on_home?: boolean;
     start_date: string;
     end_date: string | null;
@@ -61,7 +62,7 @@ const ProjectTable = () => {
     }
 
     const handleDelete = async (id: number) => {
-        if (window.confirm('Are you sure you want to delete this project?')) {
+        if (window.confirm('Delete this project? It is hidden everywhere and can be restored from Deleted Projects.')) {
             try {
                 await remove(`/projects/${id}`);
                 setProjects(projects.filter(project => project.id !== id));
@@ -91,6 +92,13 @@ const ProjectTable = () => {
                 <h4 className="text-xl font-semibold text-black dark:text-white">
                     Projects
                 </h4>
+                <div className="flex items-center gap-4">
+                <button
+                    onClick={() => navigate.push('/projects/deleted')}
+                    className="text-sm font-medium text-primary hover:underline"
+                >
+                    Deleted projects
+                </button>
                 <button
                     onClick={() => navigate.push('/projects/add')}
                     className="flex items-center gap-2 rounded-md bg-primary px-4 py-2 text-white hover:bg-opacity-90"
@@ -98,6 +106,7 @@ const ProjectTable = () => {
                     <Plus size={16} />
                     Add Project
                 </button>
+                </div>
             </div>
 
             <div className="max-w-full overflow-x-auto">
@@ -127,6 +136,11 @@ const ProjectTable = () => {
                                 <td className="border-b border-[#eee] px-4 py-5 pl-9 dark:border-strokedark xl:pl-11">
                                     <h5 className="flex items-center gap-2 font-medium text-black dark:text-white">
                                         {project.title}
+                                        <span
+                                            className={`rounded-full bg-opacity-10 px-2 py-0.5 text-xs font-medium ${project.is_public ? 'bg-success text-success' : 'bg-warning text-warning'}`}
+                                        >
+                                            {project.is_public ? 'Published' : 'Hidden'}
+                                        </span>
                                         {project.featured_on_home && (
                                             <span
                                                 className="inline-flex items-center gap-1 rounded-full bg-primary bg-opacity-10 px-2 py-0.5 text-xs font-medium text-primary"

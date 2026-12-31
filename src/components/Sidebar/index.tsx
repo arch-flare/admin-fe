@@ -7,6 +7,7 @@ import Image from "next/image";
 import SidebarItem from "@/components/Sidebar/SidebarItem";
 import ClickOutside from "@/components/ClickOutside";
 import useLocalStorage from "@/hooks/useLocalStorage";
+import useEmailSummary from "@/hooks/useEmailSummary";
 import {
   LayoutDashboard,
   ShoppingBag,
@@ -23,7 +24,8 @@ import {
   Tags,
   ClipboardList,
   Newspaper,
-  CalendarClock
+  CalendarClock,
+  Mail
 } from "lucide-react";
 
 interface SidebarProps {
@@ -54,6 +56,16 @@ const menuGroups = [
         icon: <Settings size={18} />,
         label: "Settings",
         route: "/settings",
+      },
+      {
+        icon: <Users size={18} />,
+        label: "Staff",
+        route: "/staff",
+      },
+      {
+        icon: <Mail size={18} />,
+        label: "Email log",
+        route: "/emails",
       }
     ]
   },
@@ -67,6 +79,7 @@ const menuGroups = [
         children: [
           { label: "All Projects", route: "/projects" },
           { label: "Add Project", route: "/projects/add" },
+          { label: "Deleted Projects", route: "/projects/deleted" },
         ]
       },
       {
@@ -136,6 +149,7 @@ const menuGroups = [
 const Sidebar = ({ sidebarOpen, setSidebarOpen }: SidebarProps) => {
   const pathname = usePathname();
   const [pageName, setPageName] = useLocalStorage("selectedMenu", "dashboard");
+  const { needs_attention } = useEmailSummary();
 
   return (
     <ClickOutside onClick={() => setSidebarOpen(false)}>
@@ -190,6 +204,7 @@ const Sidebar = ({ sidebarOpen, setSidebarOpen }: SidebarProps) => {
                       item={menuItem}
                       pageName={pageName}
                       setPageName={setPageName}
+                      count={menuItem.route === "/emails" ? needs_attention : 0}
                     />
                   ))}
                 </ul>

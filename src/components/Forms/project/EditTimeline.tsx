@@ -14,6 +14,7 @@ interface Timeline {
     title: string;
     description: string;
     timeline_date: string;
+    client_visible: boolean;
     images: {
         id: number;
         image_path: string;
@@ -37,6 +38,7 @@ const EditTimeline = () => {
     });
 
     const [existingImages, setExistingImages] = useState<{ id: number; image_path: string; }[]>([]);
+    const [clientVisible, setClientVisible] = useState(false);
     const [selectedImages, setSelectedImages] = useState<File[]>([]);
     const [imagePreviewUrls, setImagePreviewUrls] = useState<string[]>([]);
     const [loading, setLoading] = useState(false);
@@ -62,6 +64,7 @@ const EditTimeline = () => {
                         // returns a full timestamp.
                         timeline_date: timeline.timeline_date.split("T")[0],
                     });
+                    setClientVisible(timeline.client_visible);
                     setExistingImages(timeline.images);
                 } else {
                     setError("Timeline not found");
@@ -131,6 +134,7 @@ const EditTimeline = () => {
             data.append("title", formData.title);
             data.append("description", formData.description);
             data.append("timeline_date", formData.timeline_date);
+            data.append("client_visible", clientVisible ? "1" : "0");
 
             // Add remaining existing image IDs
             data.append("remaining_images", JSON.stringify(existingImages.map(img => img.id)));
@@ -290,6 +294,22 @@ const EditTimeline = () => {
                                 ))}
                             </div>
                         )}
+                    </div>
+
+                    <div className="mb-4.5">
+                        <label className="flex cursor-pointer items-center gap-3 text-sm font-medium text-black dark:text-white">
+                            <input
+                                type="checkbox"
+                                checked={clientVisible}
+                                onChange={(e) => setClientVisible(e.target.checked)}
+                                className="h-4 w-4 accent-primary"
+                            />
+                            Show to client
+                        </label>
+                        <p className="mt-2 text-sm">
+                            The client sees the newest shared entry on their project page, once its date
+                            has arrived. Published projects list every entry on the website, ticked or not.
+                        </p>
                     </div>
 
                     {error && (

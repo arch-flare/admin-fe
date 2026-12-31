@@ -2,7 +2,6 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import Cookies from 'js-cookie';
 import { post } from "@/utils/api";
 import type { AxiosError } from 'axios';
@@ -22,7 +21,6 @@ interface LoginError {
 }
 
 const SignInForm: React.FC = () => {
-    const router = useRouter();
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
     const [error, setError] = useState<string | null>(null);
@@ -36,7 +34,15 @@ const SignInForm: React.FC = () => {
         try {
             const response:any = await post<LoginResponse>('/auth/login', { email, password });
 
-            if (response.status) {
+            if (response.status && response.user?.role !== 'admin') {
+                // Clients and shop customers have no business here: drop the token.
+                setError('This account does not have access to the admin app.');
+                // End it on the server too. An older cookie would replace the header.
+                Cookies.remove('auth_token');
+                await post('/auth/logout', {}, {
+                    headers: { Authorization: `Bearer ${response.token}` },
+                }).catch(() => {});
+            } else if (response.status) {
                 const { token, user } = response;
 
                 // Save access token as a cookie
@@ -46,7 +52,9 @@ const SignInForm: React.FC = () => {
                 localStorage.setItem('user_data', JSON.stringify(user));
 
                 // Redirect to the home page after successful login
-                router.push('/');
+                // A full load: the router may still hold "go to sign in" for this
+                // page, saved when the logo link was preloaded while signed out.
+                window.location.assign('/');
             } else {
                 setError(response.message || 'Login failed. Please try again.');
             }

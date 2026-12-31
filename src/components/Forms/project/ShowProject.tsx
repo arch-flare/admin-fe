@@ -14,25 +14,10 @@ import {
     X,
     Star
 } from "lucide-react";
-
-interface TimelineImage {
-    id: number;
-    project_timeline_id: number;
-    image_path: string;
-    created_at: string;
-    updated_at: string;
-}
-
-interface Timeline {
-    id: number;
-    project_id: number;
-    title: string;
-    description: string;
-    timeline_date: string;
-    created_at: string;
-    updated_at: string;
-    images: TimelineImage[];
-}
+import MembersPanel from "./MembersPanel";
+import ProjectHistory from "./ProjectHistory";
+import TimelinePanel, { Timeline } from "./TimelinePanel";
+import FilesPanel from "./FilesPanel";
 
 interface ProjectPhoto {
     id: number;
@@ -49,6 +34,7 @@ interface Project {
     description: string;
     location: string;
     status: 'pending' | 'in_progress' | 'completed';
+    is_public?: boolean;
     featured_on_home?: boolean;
     start_date: string;
     end_date: string | null;
@@ -178,6 +164,7 @@ const ShowProject = () => {
         }
     };
 
+    const [historyVersion, setHistoryVersion] = useState(0);
     const [settingCoverId, setSettingCoverId] = useState<number | null>(null);
 
     const handleSetHomeCover = async (photoId: number) => {
@@ -242,6 +229,9 @@ const ShowProject = () => {
                         <h4 className="text-xl font-semibold text-black dark:text-white mb-2">
                             {project.title}
                         </h4>
+                        <p className={`mb-3 inline-flex rounded-full bg-opacity-10 px-3 py-1 text-sm font-medium ${project.is_public ? 'bg-success text-success' : 'bg-warning text-warning'}`}>
+                            {project.is_public ? 'Published on the website' : 'Hidden from the website'}
+                        </p>
                         <div
                             className="prose prose-sm max-w-none text-gray-500 dark:text-gray-400"
                             dangerouslySetInnerHTML={{ __html: project.description }}
@@ -383,6 +373,28 @@ const ShowProject = () => {
                 </div>
             </div>
 
+            <TimelinePanel
+                projectId={project.id}
+                timelines={project.timelines}
+                onDeleted={(timelineId) => {
+                    setProject({
+                        ...project,
+                        timelines: project.timelines.filter((t) => t.id !== timelineId),
+                    });
+                    setHistoryVersion((version) => version + 1);
+                }}
+            />
+
+            <FilesPanel
+                projectId={project.id}
+                onChange={() => setHistoryVersion((version) => version + 1)}
+            />
+
+            <MembersPanel
+                projectId={project.id}
+                onChange={() => setHistoryVersion((version) => version + 1)}
+            />
+            <ProjectHistory key={historyVersion} projectId={project.id} />
         </div>
     );
 };

@@ -5,6 +5,7 @@ import { post } from "@/utils/api";
 import { useRouter } from "next/navigation";
 import { Loader2, AlertCircle, ImagePlus, X } from "lucide-react";
 import dynamic from "next/dynamic";
+import PublishField from "./PublishField";
 
 const Editor = dynamic(() => import("@/components/Editor"), { ssr: false });
 
@@ -17,6 +18,7 @@ export const AddProject = () => {
         start_date: "",
         end_date: "",
         status: "pending",
+        is_public: false,
         featured_on_home: false,
         home_excerpt: "",
         home_order: 0,
@@ -389,11 +391,23 @@ export const AddProject = () => {
                         </select>
                     </div>
 
+                    <PublishField
+                        checked={formData.is_public}
+                        onChange={(is_public) =>
+                            setFormData((prev) => ({
+                                ...prev,
+                                is_public,
+                                featured_on_home: is_public && prev.featured_on_home,
+                            }))
+                        }
+                    />
+
                     <div className="mb-4.5 rounded border border-stroke p-4 dark:border-strokedark">
                         <label className="flex cursor-pointer items-center gap-3 text-sm font-medium text-black dark:text-white">
                             <input
                                 type="checkbox"
                                 checked={formData.featured_on_home}
+                                disabled={!formData.is_public}
                                 onChange={(e) =>
                                     setFormData((prev) => ({ ...prev, featured_on_home: e.target.checked }))
                                 }

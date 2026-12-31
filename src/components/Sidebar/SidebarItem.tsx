@@ -3,7 +3,7 @@ import Link from "next/link";
 import SidebarDropdown from "@/components/Sidebar/SidebarDropdown";
 import { usePathname } from "next/navigation";
 
-const SidebarItem = ({ item, pageName, setPageName, badge }: any) => {
+const SidebarItem = ({ item, pageName, setPageName, badge, count }: any) => {
   const handleClick = () => {
     const updatedPageName =
       pageName !== item.label.toLowerCase() ? item.label.toLowerCase() : "";
@@ -42,6 +42,12 @@ const SidebarItem = ({ item, pageName, setPageName, badge }: any) => {
               className={`ml-auto rounded-full px-2 py-0.5 text-xs font-semibold text-white ${badge.running ? "animate-pulse bg-warning" : "bg-danger"}`}
             >
               {badge.running ? "Running" : badge.unseen_runs > 0 ? `${badge.unseen_runs} new` : badge.pending_products}
+            </span>
+          )}
+          {count > 0 && (
+            <span className="ml-auto rounded-full bg-danger px-2 py-0.5 text-xs font-semibold text-white">
+              {count}
+              <span className="sr-only"> need attention</span>
             </span>
           )}
           {item.children && (
