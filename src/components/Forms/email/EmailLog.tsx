@@ -21,6 +21,7 @@ const typeLabel = {
   account_password_reset: "Account password reset",
   staff_list_changed: "Staff list alert",
   email_changed: "Email changed alert",
+  password_changed: "Password changed alert",
 };
 
 const statusLabel = {
