@@ -15,7 +15,7 @@ const items: [string, string][] = [
   ["Agreement tracking", "staff record"],
   ["Finances", "totals per project"],
   ["Project management", "projects and updates"],
-  ["Identity (KYC) documents", "staff check record, no upload"],
+  ["Identity (KYC) documents", "client uploads, named staff check"],
   ["Work approvals", "staff record"],
   ["Chat", "staff message log, not a chat yet"],
   ["Attachments and contract signing", "files work, signing not built"],

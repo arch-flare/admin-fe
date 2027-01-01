@@ -7,6 +7,7 @@ import { useCallback, useEffect, useState } from "react";
 import { get, getErrorMessage, post, put, remove } from "@/utils/api";
 import { button, card, cardHeader, errorBox, input, linkButton, noticeBox } from "../project/ui";
 import { accountLabel, Client } from "./shared";
+import IdentityPanel, { identityActions } from "./IdentityPanel";
 import WorkList from "./WorkList";
 
 interface ClientProject {
@@ -20,6 +21,7 @@ interface ClientProject {
 
 interface Detail extends Client {
   staff_notes: string | null;
+  has_identity_papers: boolean;
   projects: ClientProject[];
   history: { id: number; action: string; actor: string | null; created_at: string }[];
 }
@@ -50,6 +52,7 @@ const actionLabel: Record<string, string> = {
   "member.kind_changed": "Role on a project changed",
   "attachment.uploaded": "Uploaded a file",
   "attachment.downloaded": "Downloaded a file",
+  ...identityActions,
 };
 
 const formOf = (client: Detail) => ({
@@ -69,6 +72,7 @@ const ClientPage = () => {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [password, setPassword] = useState("");
 
   // Unsaved typing is kept when only the rest of the page is reloaded.
   const load = useCallback(
@@ -87,6 +91,14 @@ const ClientPage = () => {
   useEffect(() => {
     load(true);
   }, [load]);
+
+  // A link from an email or the checks list lands on the identity section.
+  const loaded = client !== null;
+  useEffect(() => {
+    if (loaded && new URLSearchParams(window.location.search).get("section") === "identity") {
+      document.getElementById("identity")?.scrollIntoView();
+    }
+  }, [loaded]);
 
   const run = async (action: () => Promise<any>, resetForm = false) => {
     setBusy(true);
@@ -124,7 +136,8 @@ const ClientPage = () => {
       return;
     }
 
-    run(() => put(`/clients/${client.id}`, form), true);
+    run(() => put(`/clients/${client.id}`, { ...form, current_password: password }), true);
+    setPassword("");
   };
 
   const toggle = () => {
@@ -187,6 +200,12 @@ const ClientPage = () => {
             <label htmlFor="email" className={label}>Sign in email</label>
             <input {...field("email")} type="email" required />
           </div>
+          {client.has_identity_papers && form.email.trim().toLowerCase() !== client.email && (
+            <div className="md:col-span-2">
+              <label htmlFor="current_password" className={label}>Your password (this client has identity papers)</label>
+              <input id="current_password" type="password" autoComplete="current-password" required className={input} value={password} onChange={(e) => setPassword(e.target.value)} />
+            </div>
+          )}
           <div>
             <label htmlFor="phone" className={label}>Phone</label>
             <input {...field("phone")} maxLength={30} />
@@ -257,6 +276,10 @@ const ClientPage = () => {
             ))}
           </ul>
         </div>
+      </div>
+
+      <div id="identity" className="scroll-mt-24">
+        <IdentityPanel clientId={client.id} />
       </div>
 
       <WorkList />

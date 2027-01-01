@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
@@ -8,6 +8,7 @@ import SidebarItem from "@/components/Sidebar/SidebarItem";
 import ClickOutside from "@/components/ClickOutside";
 import useLocalStorage from "@/hooks/useLocalStorage";
 import { useChat } from "@/contexts/ChatContext";
+import { get } from "@/utils/api";
 import useEmailSummary from "@/hooks/useEmailSummary";
 import {
   Contact,
@@ -63,6 +64,11 @@ const menuGroups = [
         icon: <Contact size={18} />,
         label: "Clients",
         route: "/clients",
+      },
+      {
+        icon: <Contact size={18} />,
+        label: "Identity checks",
+        route: "/identity",
       },
       {
         icon: <Users size={18} />,
@@ -158,6 +164,14 @@ const Sidebar = ({ sidebarOpen, setSidebarOpen }: SidebarProps) => {
   const [pageName, setPageName] = useLocalStorage("selectedMenu", "dashboard");
   const { needs_attention } = useEmailSummary();
   const chat = useChat();
+  // Looked at again each time the admin changes page.
+  const [identityWaiting, setIdentityWaiting] = useState(0);
+  useEffect(() => {
+    if (pathname.startsWith("/auth")) return;
+    get("/identity", { count: 1 })
+      .then((response: any) => setIdentityWaiting(response.count))
+      .catch(() => {});
+  }, [pathname]);
 
   return (
     <ClickOutside onClick={() => setSidebarOpen(false)}>
@@ -237,7 +251,7 @@ const Sidebar = ({ sidebarOpen, setSidebarOpen }: SidebarProps) => {
                       item={menuItem}
                       pageName={pageName}
                       setPageName={setPageName}
-                      count={menuItem.route === "/emails" ? needs_attention : 0}
+                      count={menuItem.route === "/emails" ? needs_attention : menuItem.route === "/identity" ? identityWaiting : 0}
                     />
                   ))}
                 </ul>

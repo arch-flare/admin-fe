@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { get, getErrorMessage, post, put, remove } from "@/utils/api";
 import { button, errorBox, input, linkButton } from "../project/ui";
@@ -76,7 +77,7 @@ const needsReason = ["rejected", "changes_requested"];
 
 // The client's journey (docs/scope/scope.md), in order, and the tabs in each step.
 const stages: { key: string; label: string; types: string[] }[] = [
-  { key: "settling", label: "Settling in", types: ["identity", "agreement"] },
+  { key: "settling", label: "Settling in", types: ["agreement", "identity"] },
   { key: "weekly", label: "Every week", types: ["site_visit", "weekly_report", "friday_update"] },
   { key: "decisions", label: "Decisions", types: ["instruction", "approval", "variation"] },
   { key: "money", label: "Money", types: ["invoice", "payment"] },
@@ -89,7 +90,7 @@ const allTypes = stages.flatMap((stage) => stage.types);
 const firstType = () => {
   const asked = new URLSearchParams(window.location.search).get("record");
 
-  return asked && allTypes.includes(asked) ? asked : "identity";
+  return asked && allTypes.includes(asked) ? asked : "agreement";
 };
 
 const badge = (count: number) =>
@@ -134,11 +135,25 @@ const RecordsPanel = ({ projectId, clientId, onCall }: Props) => {
   const [error, setError] = useState<string | null>(null);
   const [call, setCall] = useState<{ id: number; title: string; url: string } | null>(null);
   const callBox = useRef<HTMLDivElement>(null);
+  // The old identity notes are for checkers only. Null until we know.
+  const [checker, setChecker] = useState<boolean | null>(null);
   // A slow answer for another tab must not replace this one.
   const latest = useRef(0);
   const url = `/projects/${projectId}/records`;
 
+  useEffect(() => {
+    get("/identity", { count: 1 })
+      .then((response: any) => setChecker(response.is_checker))
+      .catch(() => setChecker(false));
+  }, []);
+
   const load = useCallback(async () => {
+    if (type === "identity" && checker !== true) {
+      // An old link to the tab lands on agreements, without asking and being refused.
+      if (checker === false) setType("agreement");
+      return;
+    }
+
     const request = ++latest.current;
 
     try {
@@ -148,7 +163,7 @@ const RecordsPanel = ({ projectId, clientId, onCall }: Props) => {
     } catch (err) {
       if (request === latest.current) setError(getErrorMessage(err, "Could not load these records."));
     }
-  }, [url, type, clientId]);
+  }, [url, type, clientId, checker]);
 
   useEffect(() => {
     load();
@@ -334,7 +349,7 @@ const RecordsPanel = ({ projectId, clientId, onCall }: Props) => {
       </nav>
 
       <div className="flex flex-wrap gap-2" role="group" aria-label="Kind of record">
-        {stage.types.map((key) => (
+        {stage.types.filter((key) => key !== "identity" || checker).map((key) => (
           <button
             key={key}
             type="button"
@@ -371,11 +386,12 @@ const RecordsPanel = ({ projectId, clientId, onCall }: Props) => {
 
       {type === "identity" && (
         <p className="text-sm">
-          Record what you checked. Do not put identity papers in Files: everyone on the project can see a shared file.
+          These are old notes, for checkers only. Identity papers are now checked on the{" "}
+          <Link href={`/clients/${clientId}?section=identity`} className={linkButton}>client page</Link>.
         </p>
       )}
 
-      {!form && (
+      {!form && type !== "identity" && (
         <button type="button" className={`${button} self-start`} onClick={() => setForm(blank(current, undefined, data.video_ready))}>
           Add {current.one}
         </button>
@@ -457,7 +473,7 @@ const RecordsPanel = ({ projectId, clientId, onCall }: Props) => {
                     Open link
                   </a>
                 )}
-                {item.next.map((status) => (
+                {type !== "identity" && item.next.map((status) => (
                   <button key={status} type="button" className={linkButton} disabled={busy} onClick={() => move(item, status)}>
                     {moves[status] ?? status}
                   </button>
@@ -474,7 +490,7 @@ const RecordsPanel = ({ projectId, clientId, onCall }: Props) => {
                     Record payment
                   </button>
                 )}
-                {item.editable && (
+                {type !== "identity" && item.editable && (
                   <button
                     type="button"
                     className={linkButton}
@@ -486,7 +502,7 @@ const RecordsPanel = ({ projectId, clientId, onCall }: Props) => {
                     Edit
                   </button>
                 )}
-                {item.deletable && (
+                {type !== "identity" && item.deletable && (
                   <button
                     type="button"
                     className="text-sm font-medium text-danger hover:underline disabled:opacity-50"
