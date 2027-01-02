@@ -34,6 +34,8 @@ const typeLabel = {
   client_identity_action: "Identity needs action",
   client_identity_done: "Identity complete",
   staff_identity_waiting: "Identity waiting",
+  client_contract_ready: "Contract ready",
+  staff_contract_signed: "Contract signed",
   staff_identity_checkers: "Identity checkers changed",
 };
 
