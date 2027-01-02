@@ -47,6 +47,13 @@ const labels: Record<string, string> = {
   "attachment.removed": "File removed",
   "attachment.restored": "File restored",
   "attachment.erased": "File erased",
+  "contract.drafted": "Contract drafted",
+  "contract.sent": "Contract sent to client",
+  "contract.recalled": "Contract taken back",
+  "contract.cancelled": "Contract cancelled",
+  "contract.deleted": "Contract draft deleted",
+  "contract.details_added": "Client added contract details",
+  "contract.signed": "Contract signed",
   "attachment.downloaded": "File downloaded",
 };
 

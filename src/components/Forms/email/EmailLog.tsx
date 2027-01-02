@@ -31,6 +31,12 @@ const typeLabel = {
   staff_meeting_waiting: "Client waiting",
   client_chat_unread: "Unread chat",
   staff_chat_unread: "Unread client chat",
+  client_identity_action: "Identity needs action",
+  client_identity_done: "Identity complete",
+  staff_identity_waiting: "Identity waiting",
+  client_contract_ready: "Contract ready",
+  staff_contract_signed: "Contract signed",
+  staff_identity_checkers: "Identity checkers changed",
 };
 
 const statusLabel = {

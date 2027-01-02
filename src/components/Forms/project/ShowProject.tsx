@@ -60,11 +60,10 @@ interface Props {
     clientId?: number;
     // Given under a client, to show one section at a time.
     section?: string;
-    onSection?: (section: string) => void;
 }
 
 // The props are for showing it under a client, where the URL's `id` is the client.
-const ShowProject = ({ projectId, clientId, section, onSection }: Props = {}) => {
+const ShowProject = ({ projectId, clientId, section }: Props = {}) => {
     const router = useRouter();
     const [project, setProject] = useState<Project | null>(null);
     const [loading, setLoading] = useState(true);
@@ -228,26 +227,10 @@ const ShowProject = ({ projectId, clientId, section, onSection }: Props = {}) =>
 
     // Hidden, not removed, so an upload or a half filled form survives a switch.
     const open = SECTIONS.some(([key]) => key === section) ? section : 'details';
-    const shown = (key: string) => (!onSection || open === key ? undefined : 'hidden');
+    const shown = (key: string) => (!section || open === key ? undefined : 'hidden');
 
     return (
         <div className="flex flex-col gap-6">
-            {onSection && (
-                <nav aria-label="Project sections" className="flex flex-wrap gap-2">
-                    {SECTIONS.map(([key, label]) => (
-                        <button
-                            key={key}
-                            type="button"
-                            aria-current={open === key ? 'page' : undefined}
-                            onClick={() => onSection(key)}
-                            className={`rounded-md border px-4 py-2 text-sm font-medium ${open === key ? 'border-primary bg-primary text-white' : 'border-stroke bg-white text-black dark:border-strokedark dark:bg-boxdark dark:text-white'}`}
-                        >
-                            {label}
-                        </button>
-                    ))}
-                </nav>
-            )}
-
             <div className={shown('details')}>
             {/* Project Details Card */}
             <div className="rounded-sm border border-stroke bg-white shadow-default dark:border-strokedark dark:bg-boxdark">

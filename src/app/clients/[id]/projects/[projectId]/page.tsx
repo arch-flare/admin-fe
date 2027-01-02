@@ -1,5 +1,4 @@
 import { Metadata } from "next";
-import Breadcrumb from "@/components/Breadcrumbs/Breadcrumb";
 import DefaultLayout from "@/components/Layouts/DefaultLayout";
 import ClientProject from "@/components/Forms/client/ClientProject";
 
@@ -9,8 +8,7 @@ export const metadata: Metadata = {
 
 const Page = () => (
   <DefaultLayout>
-    <div className="mx-auto max-w-5xl">
-      <Breadcrumb pageName="Client project" />
+    <div className="mx-auto max-w-6xl">
       <ClientProject />
     </div>
   </DefaultLayout>

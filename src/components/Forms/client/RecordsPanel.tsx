@@ -1,8 +1,10 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { get, getErrorMessage, post, put, remove } from "@/utils/api";
-import { button, errorBox, input, linkButton } from "../project/ui";
+import { errorBox, input, linkButton } from "../project/ui";
+import { dangerButton, outlineButton, Pill, primaryButton, Tone } from "./chrome";
 
 type Input = "text" | "textarea" | "money" | "number" | "date" | "datetime-local" | "url" | "invoice" | "minutes" | "select";
 
@@ -74,9 +76,17 @@ const moves: Record<string, string> = {
 
 const needsReason = ["rejected", "changes_requested"];
 
+// The word is always shown; the colour only helps the eye.
+const tone = (status: string): Tone => {
+  if (["approved", "done", "held", "signed", "published", "received", "closed", "acknowledged", "paid"].includes(status)) return "green";
+  if (["rejected", "declined", "voided", "cancelled"].includes(status)) return "red";
+  if (["draft", "replaced"].includes(status)) return "grey";
+  return "amber";
+};
+
 // The client's journey (docs/scope/scope.md), in order, and the tabs in each step.
 const stages: { key: string; label: string; types: string[] }[] = [
-  { key: "settling", label: "Settling in", types: ["identity", "agreement"] },
+  { key: "settling", label: "Settling in", types: ["agreement", "identity"] },
   { key: "weekly", label: "Every week", types: ["site_visit", "weekly_report", "friday_update"] },
   { key: "decisions", label: "Decisions", types: ["instruction", "approval", "variation"] },
   { key: "money", label: "Money", types: ["invoice", "payment"] },
@@ -89,7 +99,7 @@ const allTypes = stages.flatMap((stage) => stage.types);
 const firstType = () => {
   const asked = new URLSearchParams(window.location.search).get("record");
 
-  return asked && allTypes.includes(asked) ? asked : "identity";
+  return asked && allTypes.includes(asked) ? asked : "agreement";
 };
 
 const badge = (count: number) =>
@@ -134,11 +144,25 @@ const RecordsPanel = ({ projectId, clientId, onCall }: Props) => {
   const [error, setError] = useState<string | null>(null);
   const [call, setCall] = useState<{ id: number; title: string; url: string } | null>(null);
   const callBox = useRef<HTMLDivElement>(null);
+  // The old identity notes are for checkers only. Null until we know.
+  const [checker, setChecker] = useState<boolean | null>(null);
   // A slow answer for another tab must not replace this one.
   const latest = useRef(0);
   const url = `/projects/${projectId}/records`;
 
+  useEffect(() => {
+    get("/identity", { count: 1 })
+      .then((response: any) => setChecker(response.is_checker))
+      .catch(() => setChecker(false));
+  }, []);
+
   const load = useCallback(async () => {
+    if (type === "identity" && checker !== true) {
+      // An old link to the tab lands on agreements, without asking and being refused.
+      if (checker === false) setType("agreement");
+      return;
+    }
+
     const request = ++latest.current;
 
     try {
@@ -148,7 +172,7 @@ const RecordsPanel = ({ projectId, clientId, onCall }: Props) => {
     } catch (err) {
       if (request === latest.current) setError(getErrorMessage(err, "Could not load these records."));
     }
-  }, [url, type, clientId]);
+  }, [url, type, clientId, checker]);
 
   useEffect(() => {
     load();
@@ -333,8 +357,9 @@ const RecordsPanel = ({ projectId, clientId, onCall }: Props) => {
         </ol>
       </nav>
 
+      <div className="flex flex-wrap items-center justify-between gap-3">
       <div className="flex flex-wrap gap-2" role="group" aria-label="Kind of record">
-        {stage.types.map((key) => (
+        {stage.types.filter((key) => key !== "identity" || checker).map((key) => (
           <button
             key={key}
             type="button"
@@ -342,12 +367,18 @@ const RecordsPanel = ({ projectId, clientId, onCall }: Props) => {
             // A save still finishing would reload the old tab over the new one.
             disabled={busy}
             onClick={() => choose(key)}
-            className={`rounded border px-3 py-1.5 text-sm ${key === type ? "border-primary bg-primary text-white" : "border-stroke text-black dark:border-strokedark dark:text-white"}`}
+            className={`rounded-full border px-4 py-1.5 text-sm font-medium ${key === type ? "border-primary bg-primary text-white" : "border-stroke text-black dark:border-strokedark dark:text-white"}`}
           >
             {data.types[key].label}
             {badge(data.waiting[key] ?? 0)}
           </button>
         ))}
+      </div>
+      {!form && type !== "identity" && (
+        <button type="button" className={primaryButton} onClick={() => setForm(blank(current, undefined, data.video_ready))}>
+          + Add {current.one}
+        </button>
+      )}
       </div>
 
       {stage.key === "money" && (
@@ -371,24 +402,19 @@ const RecordsPanel = ({ projectId, clientId, onCall }: Props) => {
 
       {type === "identity" && (
         <p className="text-sm">
-          Record what you checked. Do not put identity papers in Files: everyone on the project can see a shared file.
+          These are old notes, for checkers only. Identity papers are now checked on the{" "}
+          <Link href={`/clients/${clientId}?section=identity`} className={linkButton}>client page</Link>.
         </p>
-      )}
-
-      {!form && (
-        <button type="button" className={`${button} self-start`} onClick={() => setForm(blank(current, undefined, data.video_ready))}>
-          Add {current.one}
-        </button>
       )}
 
       {form && (
         <form onSubmit={save} className="grid gap-3 rounded border border-stroke p-4 dark:border-strokedark md:grid-cols-2">
           {Object.entries(current.fields).map(([name, definition]) => field(name, definition))}
           <div className="flex gap-4 md:col-span-2">
-            <button type="submit" className={button} disabled={busy}>
+            <button type="submit" className={primaryButton} disabled={busy}>
               {editing ? "Save changes" : "Add"}
             </button>
-            <button type="button" className={linkButton} onClick={reset}>
+            <button type="button" className={outlineButton} onClick={reset}>
               Cancel
             </button>
           </div>
@@ -421,16 +447,20 @@ const RecordsPanel = ({ projectId, clientId, onCall }: Props) => {
       )}
 
       {data.records.length === 0 ? (
-        <p>Nothing recorded yet.</p>
+        <p className="rounded-lg border border-dashed border-stroke p-8 text-center dark:border-strokedark">Nothing recorded yet.</p>
       ) : (
-        <ul className="divide-y divide-stroke dark:divide-strokedark">
+        <ul className="flex flex-col gap-3">
           {data.records.map((item) => (
-            <li key={item.id} className="py-3">
-              <p className="font-medium text-black dark:text-white">
-                {item.reference && `${item.reference} · `}
-                {item.title}
-                <span className="ml-2 text-xs uppercase text-primary">{words(item.status)}</span>
-              </p>
+            <li key={item.id} className="rounded-lg border border-stroke p-4 dark:border-strokedark">
+              <div className="flex flex-wrap items-start justify-between gap-2">
+                <p className="font-medium text-black dark:text-white">
+                  {item.reference && `${item.reference} · `}
+                  {item.title}
+                </p>
+                <span className="capitalize">
+                  <Pill tone={tone(item.status)}>{words(item.status)}</Pill>
+                </span>
+              </div>
               <p className="text-sm">
                 {[
                   item.amount != null && money(item.amount),
@@ -446,26 +476,26 @@ const RecordsPanel = ({ projectId, clientId, onCall }: Props) => {
                   .join(" · ")}
               </p>
               {item.body && <p className="whitespace-pre-wrap break-words text-sm">{item.body}</p>}
-              <div className="mt-1 flex flex-wrap gap-4">
+              <div className="mt-3 flex flex-wrap gap-2 empty:hidden">
                 {item.joinable && (
-                  <button type="button" className={linkButton} disabled={busy} onClick={() => join(item)}>
+                  <button type="button" className={outlineButton} disabled={busy} onClick={() => join(item)}>
                     Join
                   </button>
                 )}
                 {item.link && (
-                  <a href={item.link} target="_blank" rel="noopener noreferrer" className={linkButton}>
+                  <a href={item.link} target="_blank" rel="noopener noreferrer" className={outlineButton}>
                     Open link
                   </a>
                 )}
-                {item.next.map((status) => (
-                  <button key={status} type="button" className={linkButton} disabled={busy} onClick={() => move(item, status)}>
+                {type !== "identity" && item.next.map((status) => (
+                  <button key={status} type="button" className={outlineButton} disabled={busy} onClick={() => move(item, status)}>
                     {moves[status] ?? status}
                   </button>
                 ))}
                 {type === "invoice" && !!item.balance && (
                   <button
                     type="button"
-                    className={linkButton}
+                    className={outlineButton}
                     disabled={busy}
                     onClick={() =>
                       choose("payment", { ...blank(data.types.payment), parent_id: String(item.id), amount: String(item.balance) })
@@ -474,10 +504,10 @@ const RecordsPanel = ({ projectId, clientId, onCall }: Props) => {
                     Record payment
                   </button>
                 )}
-                {item.editable && (
+                {type !== "identity" && item.editable && (
                   <button
                     type="button"
-                    className={linkButton}
+                    className={outlineButton}
                     onClick={() => {
                       setEditing(item.id);
                       setForm(blank(current, item));
@@ -486,10 +516,10 @@ const RecordsPanel = ({ projectId, clientId, onCall }: Props) => {
                     Edit
                   </button>
                 )}
-                {item.deletable && (
+                {type !== "identity" && item.deletable && (
                   <button
                     type="button"
-                    className="text-sm font-medium text-danger hover:underline disabled:opacity-50"
+                    className={`${dangerButton} ml-auto`}
                     disabled={busy}
                     onClick={() => window.confirm(`Delete ${item.title}?`) && run(() => remove(`${url}/${item.id}`), reset)}
                   >

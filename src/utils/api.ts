@@ -120,11 +120,9 @@ export const patch = <T = any>(
 ): Promise<ApiResponse<T>> => api.patch<T, ApiResponse<T>>(url, data);
 
 // A plain link sends no token, so the file is fetched and then saved.
-export const download = async (url: string, name: string): Promise<void> => {
-  let blob: Blob;
-
+export const blob = async (url: string): Promise<Blob> => {
   try {
-    blob = (await api.get(url, { responseType: "blob", timeout: 0 })) as unknown as Blob;
+    return (await api.get(url, { responseType: "blob", timeout: 0 })) as unknown as Blob;
   } catch (error: any) {
     // An error answer arrives as a file too: read its message out.
     if (error?.response?.data instanceof Blob) {
@@ -137,8 +135,10 @@ export const download = async (url: string, name: string): Promise<void> => {
 
     throw error;
   }
+};
 
-  const address = URL.createObjectURL(blob);
+export const download = async (url: string, name: string): Promise<void> => {
+  const address = URL.createObjectURL(await blob(url));
   const link = document.createElement("a");
   link.href = address;
   link.download = name;
